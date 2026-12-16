@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import lighthouse from 'lighthouse';
+import lighthouse, { desktopConfig } from 'lighthouse';
 import * as chromeLauncher from 'chrome-launcher';
 
 const url = 'https://giangiao.com/';
@@ -59,9 +59,14 @@ async function lighthouseCheck(mode, run) {
       port: chrome.port, logLevel: 'error', output: 'json',
       onlyCategories: ['performance'], maxWaitForLoad: 65000
     };
-    if (mode === 'desktop') config.preset = 'desktop';
-    const audit = await lighthouse(url, config);
+    // Lighthouse's Node API ignores preset in flags: pass official desktopConfig as argument #3.
+    const audit = await lighthouse(url, config, mode === 'desktop' ? desktopConfig : undefined);
     const lhr = audit.lhr;
+    const settings = lhr.configSettings || {};
+    if (settings.formFactor !== mode || settings.screenEmulation?.mobile !== (mode === 'mobile')) {
+      throw Error('Lighthouse configuration mismatch for ' + mode + ': formFactor=' + settings.formFactor);
+    }
+    console.log('LH_CONFIG ' + mode + ' formFactor=' + settings.formFactor + ' mobileEmulation=' + settings.screenEmulation.mobile);
     if (lhr.runtimeError) throw Error(lhr.runtimeError.message);
     const ms = key => num(lhr.audits?.[key]?.numericValue);
     const item = {
