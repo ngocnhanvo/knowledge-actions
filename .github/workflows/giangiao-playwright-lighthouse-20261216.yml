@@ -1,0 +1,36 @@
+name: Giangiao Playwright Lighthouse PSI verification
+
+on:
+  push:
+    branches:
+      - audit/giangiao-playwright-lighthouse-20261216
+    paths:
+      - .github/workflows/giangiao-playwright-lighthouse-20261216.yml
+      - scripts/giangiao-playwright-lighthouse-20261216.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Read-only Chromium audit of giangiao.com
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned audit dependencies
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.5.0 chrome-launcher
+      - name: Playwright browser checks, Lighthouse repeats and PageSpeed Insights API
+        run: node scripts/giangiao-playwright-lighthouse-20261216.mjs
+      - name: Upload raw score evidence and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: giangiao-playwright-lighthouse-20261216
+          path: audit-output/
+          retention-days: 30
+          if-no-files-found: warn
