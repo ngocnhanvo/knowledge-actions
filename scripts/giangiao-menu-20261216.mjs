@@ -23,7 +23,7 @@ for(const width of [320,390,768]) {
         || Number(getComputedStyle(e).opacity) < .05 || e.getBoundingClientRect().height<2;
     },null,{timeout:70000});
     await page.waitForTimeout(1200);
-    const x=width-48,y=60;
+    const x=width-48,y=30; // screenshot is deviceScaleFactor=2; coordinate here uses CSS pixels
     row.hitBefore=await page.evaluate(({x,y})=>document.elementsFromPoint(x,y).slice(0,7).map(e=>({
       tag:e.tagName,id:e.id,className:String(e.className||'').slice(0,120),
       html:e.outerHTML.slice(0,400)
